@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { onDestroy } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
@@ -233,12 +234,14 @@
 			>
 				{m.common_tvShows()}
 			</button>
-			<button
-				class="btn join-item btn-sm {filters.mediaType === 'music' ? 'btn-primary' : 'btn-ghost'}"
-				onclick={() => updateFilter('mediaType', 'music')}
-			>
-				<span class="hidden sm:inline">{m.nav_music()}</span>
-			</button>
+			{#if page.data.musicEnabled !== false}
+				<button
+					class="btn join-item btn-sm {filters.mediaType === 'music' ? 'btn-primary' : 'btn-ghost'}"
+					onclick={() => updateFilter('mediaType', 'music')}
+				>
+					<span class="hidden sm:inline">{m.nav_music()}</span>
+				</button>
+			{/if}
 		</div>
 
 		{#if statusContext === 'history'}

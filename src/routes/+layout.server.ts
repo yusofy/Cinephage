@@ -3,9 +3,10 @@ import { getLibraryEntityService } from '#lib/server/library/LibraryEntityServic
 import { tmdb } from '#lib/server/tmdb.js';
 import { mediaServerLinkService } from '#lib/server/mediaServerLink/MediaServerLinkService.js';
 import { getUserPreference } from '#lib/server/preferences/user-preferences.js';
+import { isMusicEnabled } from '#lib/server/settings/music-enabled.js';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
-	const defaultRegion = await tmdb.getRegion();
+	const [defaultRegion, musicEnabled] = await Promise.all([tmdb.getRegion(), isMusicEnabled()]);
 
 	// Minimal identity for the shell (avatar/name/role) and the profile
 	// page; populated by the auth hook for every authenticated request.
@@ -61,6 +62,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		return {
 			defaultRegion,
 			user,
+			musicEnabled,
 			libraryNav: {
 				movieLibraries,
 				tvLibraries,
@@ -72,6 +74,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		return {
 			defaultRegion,
 			user,
+			musicEnabled,
 			libraryNav: {
 				movieLibraries: [],
 				tvLibraries: [],

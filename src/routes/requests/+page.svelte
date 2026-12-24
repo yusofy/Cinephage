@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { resolvePath } from '#lib/utils/routing.js';
 	import { withBase } from '#lib/paths.js';
 	import * as m from '#lib/paraglide/messages.js';
@@ -256,10 +257,14 @@
 	</div>
 
 	{#if !isAdmin && counts}
-		<div class="grid gap-2 sm:grid-cols-3">
+		<div
+			class="grid gap-2 {page.data.musicEnabled !== false ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}"
+		>
 			<QuotaSummary quota={counts.quota.movie} type="movie" />
 			<QuotaSummary quota={counts.quota.tv} type="tv" />
-			<QuotaSummary quota={counts.quota.music} type="music" />
+			{#if page.data.musicEnabled !== false}
+				<QuotaSummary quota={counts.quota.music} type="music" />
+			{/if}
 		</div>
 	{/if}
 
@@ -294,7 +299,9 @@
 			<option value="all">{m.requests_mediaAll()}</option>
 			<option value="movie">{m.requests_movies()}</option>
 			<option value="series">{m.requests_series()}</option>
-			<option value="music">{m.nav_music()}</option>
+			{#if page.data.musicEnabled !== false}
+				<option value="music">{m.nav_music()}</option>
+			{/if}
 		</select>
 	</div>
 

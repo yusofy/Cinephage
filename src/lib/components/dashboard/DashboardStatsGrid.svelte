@@ -15,6 +15,7 @@
 	} from '@lucide/svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { formatBytes } from '#lib/utils/format.js';
 	import type { DashboardStats } from '#lib/types/dashboard.js';
 
@@ -254,28 +255,31 @@
 		</div>
 	</div>
 
-	<div class="card relative bg-base-200 transition-colors hover:bg-base-300">
-		<a href={resolve('library/music')} class="absolute inset-0 z-0" aria-label={m.nav_music()}></a>
-		<div class="card-body gap-1.5 p-3">
-			<div class="flex items-center gap-2">
-				<div class="shrink-0 rounded-lg bg-accent/10 p-1.5">
-					<EighthNotes class="h-5 w-5 text-accent" />
+	{#if page.data.musicEnabled !== false}
+		<div class="card relative bg-base-200 transition-colors hover:bg-base-300">
+			<a href={resolve('library/music')} class="absolute inset-0 z-0" aria-label={m.nav_music()}
+			></a>
+			<div class="card-body gap-1.5 p-3">
+				<div class="flex items-center gap-2">
+					<div class="shrink-0 rounded-lg bg-accent/10 p-1.5">
+						<EighthNotes class="h-5 w-5 text-accent" />
+					</div>
+					<span class="text-xl font-bold">{stats.albums.total}</span>
+					<span class="text-sm text-base-content/60">{m.nav_music()}</span>
 				</div>
-				<span class="text-xl font-bold">{stats.albums.total}</span>
-				<span class="text-sm text-base-content/60">{m.nav_music()}</span>
+				<div class="truncate text-xs text-base-content/50">{albumSummary}</div>
+				{#if stats.albums.total > 0}
+					<progress
+						class="progress h-1 progress-accent"
+						value={stats.albums.withFile}
+						max={stats.albums.total}
+					></progress>
+				{:else}
+					<div class="h-1"></div>
+				{/if}
 			</div>
-			<div class="truncate text-xs text-base-content/50">{albumSummary}</div>
-			{#if stats.albums.total > 0}
-				<progress
-					class="progress h-1 progress-accent"
-					value={stats.albums.withFile}
-					max={stats.albums.total}
-				></progress>
-			{:else}
-				<div class="h-1"></div>
-			{/if}
 		</div>
-	</div>
+	{/if}
 
 	<div class="card relative bg-base-200 transition-colors hover:bg-base-300">
 		<a

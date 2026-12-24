@@ -2,6 +2,7 @@ import { db } from '#lib/server/db/index.js';
 import { movies, series, episodes, releaseEvents, albums, artists } from '#lib/server/db/schema.js';
 import { eq, and, gte, lte, inArray, isNotNull } from 'drizzle-orm';
 import { tmdb } from '#lib/server/tmdb.js';
+import { isMusicEnabled } from '#lib/server/settings/music-enabled.js';
 import type { DiscoverItem } from '#lib/server/tmdb.js';
 import { toDateString, todayDateString } from '#lib/utils/format.js';
 import * as m from '#lib/paraglide/messages.js';
@@ -157,7 +158,7 @@ export async function getCalendarData(
 
 	const includeMovies = type === 'all' || type === 'movies';
 	const includeEpisodes = type === 'all' || type === 'episodes';
-	const includeAlbums = type === 'all' || type === 'music';
+	const includeAlbums = (type === 'all' || type === 'music') && (await isMusicEnabled());
 
 	if (includeAlbums) {
 		// A monitored album's MusicBrainz first-release date is what a release

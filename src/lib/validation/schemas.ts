@@ -860,6 +860,10 @@ export const libraryClassificationUpdateSchema = z.object({
 	enforceAnimeSubtype: z.boolean()
 });
 
+export const musicEnabledUpdateSchema = z.object({
+	musicEnabled: z.boolean()
+});
+
 /**
  * Schema for deleting a library with optional target library for reassignment.
  */
@@ -2927,6 +2931,7 @@ export type BulkAddSeriesRequest = z.infer<typeof bulkAddSeriesSchema>;
 
 // Library Classification & Delete Type Exports
 export type LibraryClassificationUpdate = z.infer<typeof libraryClassificationUpdateSchema>;
+export type MusicEnabledUpdate = z.infer<typeof musicEnabledUpdateSchema>;
 export type LibraryDeleteRequest = z.infer<typeof libraryDeleteSchema>;
 
 // Smart List Type Exports

@@ -2,14 +2,14 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { Plus } from '@lucide/svelte';
 	import { SettingsPage, SettingsSection } from '#lib/components/ui/settings/index.js';
-	import { goto, refreshAll } from '$app/navigation';
+	import { goto, invalidateAll, refreshAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 	import { LibraryList, LibraryEditModal } from '#lib/components/libraries/index.js';
 	import { ModalWrapper, ModalHeader } from '#lib/components/ui/modal/index.js';
 	import { toasts } from '#lib/stores/toast.svelte.js';
-	import { deleteLibrary } from '#lib/api/settings.js';
+	import { deleteLibrary, updateMusicEnabledSetting } from '#lib/api/settings.js';
 	import {
 		getScanSettings,
 		saveScanSettings,
@@ -57,6 +57,31 @@
 			}
 		})();
 	});
+
+	// Library-wide music switch. The root layout owns the value (the sidebar
+	// reads it too), so a save re-runs every load to take the menu along.
+	let musicEnabled = $derived(page.data.musicEnabled !== false);
+	let musicEnabledSaving = $state(false);
+
+	async function handleMusicEnabledChange(enabled: boolean) {
+		const previous = musicEnabled;
+		musicEnabled = enabled;
+		musicEnabledSaving = true;
+		try {
+			await updateMusicEnabledSetting({ musicEnabled: enabled });
+			await invalidateAll();
+			toasts.success(
+				enabled
+					? m.settings_libraries_music_enabledToast()
+					: m.settings_libraries_music_disabledToast()
+			);
+		} catch (e) {
+			musicEnabled = previous;
+			toasts.error(e instanceof Error ? e.message : m.settings_libraries_music_failed());
+		} finally {
+			musicEnabledSaving = false;
+		}
+	}
 
 	async function handleSaveScanSettings() {
 		if (!scanSettings) return;
@@ -196,6 +221,25 @@
 		onDelete={confirmLibraryDelete}
 		{formatBytes}
 	/>
+
+	<div class="mt-4 rounded-lg border border-base-300 bg-base-200 p-4">
+		<label class="flex cursor-pointer items-start gap-4">
+			<input
+				type="checkbox"
+				class="toggle mt-0.5 toggle-primary"
+				checked={musicEnabled}
+				disabled={musicEnabledSaving}
+				onchange={(event) =>
+					handleMusicEnabledChange((event.currentTarget as HTMLInputElement).checked)}
+			/>
+			<div class="min-w-0">
+				<div class="font-medium">{m.settings_libraries_music_label()}</div>
+				<div class="text-sm text-base-content/70">
+					{m.settings_libraries_music_description()}
+				</div>
+			</div>
+		</label>
+	</div>
 
 	{#if scanSettings}
 		<SettingsSection

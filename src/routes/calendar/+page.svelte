@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { withBase } from '#lib/paths.js';
 	import { resolvePath } from '#lib/utils/routing.js';
 	import * as m from '#lib/paraglide/messages.js';
@@ -561,14 +562,16 @@
 							>
 								{m.common_episodes()}
 							</button>
-							<button
-								class="btn join-item btn-sm {prefs.contentType === 'music'
-									? 'btn-primary'
-									: 'border border-base-300 btn-ghost'}"
-								onclick={() => (prefs.contentType = 'music')}
-							>
-								{m.nav_music()}
-							</button>
+							{#if page.data.musicEnabled !== false}
+								<button
+									class="btn join-item btn-sm {prefs.contentType === 'music'
+										? 'btn-primary'
+										: 'border border-base-300 btn-ghost'}"
+									onclick={() => (prefs.contentType = 'music')}
+								>
+									{m.nav_music()}
+								</button>
+							{/if}
 						</div>
 					</div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { withBase } from '#lib/paths.js';
 	import * as m from '#lib/paraglide/messages.js';
 	import { AlertCircle } from '@lucide/svelte';
@@ -326,7 +327,9 @@
 				>
 					<option value="movie">{m.rootFolders_movies()}</option>
 					<option value="tv">{m.rootFolders_tvShows()}</option>
-					<option value="music">{m.nav_music()}</option>
+					{#if page.data.musicEnabled !== false || libraryForm.mediaType === 'music'}
+						<option value="music">{m.nav_music()}</option>
+					{/if}
 				</select>
 			</div>
 

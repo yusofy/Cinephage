@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page as appPage } from '$app/state';
 	import { withBase } from '#lib/paths.js';
 	import { onMount } from 'svelte';
 	import type { KindFilter } from '#lib/media-kinds/registry.js';
@@ -958,12 +959,14 @@
 				>
 					{m.common_tvShows()}
 				</button>
-				<button
-					class="btn join-item btn-sm {mediaType === 'music' ? 'btn-primary' : 'btn-ghost'}"
-					onclick={() => setMediaType('music')}
-				>
-					<span class="hidden sm:inline">{m.nav_music()}</span>
-				</button>
+				{#if appPage.data.musicEnabled !== false}
+					<button
+						class="btn join-item btn-sm {mediaType === 'music' ? 'btn-primary' : 'btn-ghost'}"
+						onclick={() => setMediaType('music')}
+					>
+						<span class="hidden sm:inline">{m.nav_music()}</span>
+					</button>
+				{/if}
 			</div>
 			<button
 				class="btn ml-auto gap-1.5 btn-ghost btn-sm"

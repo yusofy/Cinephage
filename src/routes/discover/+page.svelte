@@ -785,7 +785,7 @@
 			class="flex flex-wrap items-center justify-between gap-2 border-t border-base-200/50 px-4 py-2"
 		>
 			<div class="join" role="group" aria-label={m.discover_filter_mediaType()}>
-				{#each [{ value: 'all', label: m.common_all() }, { value: 'movie', label: m.common_movies() }, { value: 'tv', label: m.common_tvShows() }, { value: 'music', label: m.nav_music() }] as tab (tab.value)}
+				{#each [{ value: 'all', label: m.common_all() }, { value: 'movie', label: m.common_movies() }, { value: 'tv', label: m.common_tvShows() }, ...(page.data.musicEnabled !== false ? [{ value: 'music', label: m.nav_music() }] : [])] as tab (tab.value)}
 					<button
 						class="btn join-item btn-sm {type === tab.value
 							? 'btn-primary'

@@ -912,10 +912,12 @@ export class MonitoringScheduler extends EventEmitter implements BackgroundServi
 		switch (taskType) {
 			case 'missing': {
 				const { executeMissingContentTask } = await import('./tasks/MissingContentTask.js');
+				const { isMusicEnabled } = await import('#lib/server/settings/music-enabled.js');
 				return await executeMissingContentTask(ctx, {
 					ignoreCooldown: executionMode === 'manual',
 					cooldownHours: settings.missingSearchIntervalHours,
-					musicSearchEnabled: settings.musicSearchEnabled
+					// The library-wide music switch overrides the per-task search toggle.
+					musicSearchEnabled: settings.musicSearchEnabled && (await isMusicEnabled())
 				});
 			}
 			case 'upgrade': {
@@ -973,6 +975,17 @@ export class MonitoringScheduler extends EventEmitter implements BackgroundServi
 				return await executeRequestSweepTask(ctx);
 			}
 			case 'music-stream-match': {
+				const { isMusicEnabled } = await import('#lib/server/settings/music-enabled.js');
+				if (!(await isMusicEnabled())) {
+					logger.info('[MonitoringScheduler] Music is disabled; skipping streamed music match');
+					return {
+						taskType: 'music-stream-match',
+						itemsProcessed: 0,
+						itemsGrabbed: 0,
+						errors: 0,
+						executedAt: new Date()
+					};
+				}
 				const { executeMusicStreamMatchTask } = await import('./tasks/MusicStreamMatchTask.js');
 				return await executeMusicStreamMatchTask(ctx);
 			}

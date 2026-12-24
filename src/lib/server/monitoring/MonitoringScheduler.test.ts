@@ -14,12 +14,19 @@ vi.mock('#lib/server/db/index.js', () => ({
 
 afterAll(() => destroyTestDb(testDb));
 
-const { executeMissingContentTaskMock, executeUpgradeMonitorTaskMock, executeCutoffUnmetTaskMock } =
-	vi.hoisted(() => ({
-		executeMissingContentTaskMock: vi.fn(),
-		executeUpgradeMonitorTaskMock: vi.fn(),
-		executeCutoffUnmetTaskMock: vi.fn()
-	}));
+const {
+	executeMissingContentTaskMock,
+	executeUpgradeMonitorTaskMock,
+	executeCutoffUnmetTaskMock,
+	executeMusicStreamMatchTaskMock,
+	isMusicEnabledMock
+} = vi.hoisted(() => ({
+	executeMissingContentTaskMock: vi.fn(),
+	executeUpgradeMonitorTaskMock: vi.fn(),
+	executeCutoffUnmetTaskMock: vi.fn(),
+	executeMusicStreamMatchTaskMock: vi.fn(),
+	isMusicEnabledMock: vi.fn()
+}));
 
 vi.mock('./tasks/MissingContentTask.js', () => ({
 	executeMissingContentTask: executeMissingContentTaskMock
@@ -31,6 +38,14 @@ vi.mock('./tasks/UpgradeMonitorTask.js', () => ({
 
 vi.mock('./tasks/CutoffUnmetTask.js', () => ({
 	executeCutoffUnmetTask: executeCutoffUnmetTaskMock
+}));
+
+vi.mock('./tasks/MusicStreamMatchTask.js', () => ({
+	executeMusicStreamMatchTask: executeMusicStreamMatchTaskMock
+}));
+
+vi.mock('#lib/server/settings/music-enabled.js', () => ({
+	isMusicEnabled: isMusicEnabledMock
 }));
 
 const { getMonitoringScheduler, resetMonitoringScheduler } =
@@ -74,6 +89,11 @@ beforeEach(async () => {
 	executeMissingContentTaskMock.mockResolvedValue({ taskType: 'missing', ...baseResult });
 	executeUpgradeMonitorTaskMock.mockResolvedValue({ taskType: 'upgrade', ...baseResult });
 	executeCutoffUnmetTaskMock.mockResolvedValue({ taskType: 'cutoff_unmet', ...baseResult });
+	executeMusicStreamMatchTaskMock.mockResolvedValue({
+		taskType: 'music-stream-match',
+		...baseResult
+	});
+	isMusicEnabledMock.mockResolvedValue(true);
 });
 
 describe('MonitoringScheduler cooldown propagation', () => {
@@ -125,6 +145,48 @@ describe('MonitoringScheduler cooldown propagation', () => {
 			ignoreCooldown: true,
 			cooldownHours: settings.cutoffUnmetSearchIntervalHours
 		});
+	});
+});
+
+describe('MonitoringScheduler library-wide music switch', () => {
+	it('turns off the missing-album search when music is disabled', async () => {
+		isMusicEnabledMock.mockResolvedValue(false);
+		const scheduler = getMonitoringScheduler();
+		vi.spyOn(scheduler, 'getSettings').mockResolvedValue(settings);
+		// @ts-expect-error accessing private method for testing
+		const runTask = scheduler.runTask.bind(scheduler);
+
+		await runTask('missing', null, 'automatic');
+
+		expect(executeMissingContentTaskMock).toHaveBeenCalledWith(null, {
+			ignoreCooldown: false,
+			cooldownHours: settings.missingSearchIntervalHours,
+			musicSearchEnabled: false
+		});
+	});
+
+	it('skips the streamed music match when music is disabled', async () => {
+		isMusicEnabledMock.mockResolvedValue(false);
+		const scheduler = getMonitoringScheduler();
+		vi.spyOn(scheduler, 'getSettings').mockResolvedValue(settings);
+		// @ts-expect-error accessing private method for testing
+		const runTask = scheduler.runTask.bind(scheduler);
+
+		const result = await runTask('music-stream-match', null, 'automatic');
+
+		expect(executeMusicStreamMatchTaskMock).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ taskType: 'music-stream-match', itemsProcessed: 0 });
+	});
+
+	it('runs the streamed music match when music is enabled', async () => {
+		const scheduler = getMonitoringScheduler();
+		vi.spyOn(scheduler, 'getSettings').mockResolvedValue(settings);
+		// @ts-expect-error accessing private method for testing
+		const runTask = scheduler.runTask.bind(scheduler);
+
+		await runTask('music-stream-match', null, 'automatic');
+
+		expect(executeMusicStreamMatchTaskMock).toHaveBeenCalledWith(null);
 	});
 });
 

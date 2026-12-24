@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { resolvePath } from '#lib/utils/routing.js';
 	import { goto } from '$app/navigation';
 	import type { SmartListMediaType } from '#lib/server/smartlists/types.js';
@@ -591,15 +592,17 @@
 						<Tv class="h-4 w-4" />
 						{m.common_tvShows()}
 					</button>
-					<button
-						class="btn join-item flex-1 btn-sm sm:flex-none {mediaType === 'music'
-							? 'btn-active'
-							: ''}"
-						onclick={() => handleMediaTypeChange('music')}
-					>
-						<Music class="h-4 w-4" />
-						{m.nav_music()}
-					</button>
+					{#if page.data.musicEnabled !== false}
+						<button
+							class="btn join-item flex-1 btn-sm sm:flex-none {mediaType === 'music'
+								? 'btn-active'
+								: ''}"
+							onclick={() => handleMediaTypeChange('music')}
+						>
+							<Music class="h-4 w-4" />
+							{m.nav_music()}
+						</button>
+					{/if}
 				</div>
 			{/if}
 

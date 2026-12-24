@@ -21,6 +21,7 @@ import type {
 	NamingPresetUpdate,
 	NamingPreview,
 	LibraryClassificationUpdate,
+	MusicEnabledUpdate,
 	BackupImport,
 	FileManagementSettings,
 	PlaybackSettings
@@ -533,6 +534,10 @@ export type GithubReleaseResponse = {
 
 export type LibraryClassificationResponse = {
 	enforceAnimeSubtype: boolean;
+};
+
+export type MusicEnabledResponse = {
+	musicEnabled: boolean;
 };
 
 // --- Workers ----------------------------------------------------------------
@@ -1185,6 +1190,10 @@ export async function getLibraryClassificationSettings(): Promise<LibraryClassif
 
 export async function updateLibraryClassificationSettings(payload: LibraryClassificationUpdate) {
 	return apiPost<LibraryClassificationResponse>('/api/settings/library/classification', payload);
+}
+
+export async function updateMusicEnabledSetting(payload: MusicEnabledUpdate) {
+	return apiPost<MusicEnabledResponse>('/api/settings/library/music', payload);
 }
 
 export async function getWorker(id: string): Promise<WorkerDetailResponse> {

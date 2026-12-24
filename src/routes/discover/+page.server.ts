@@ -24,6 +24,9 @@ import { languageSettings } from '#lib/server/db/schema.js';
 import { eq } from 'drizzle-orm';
 
 import type { PageServerLoad } from './$types';
+import { redirect } from '@sveltejs/kit';
+import { isMusicEnabled } from '#lib/server/settings/music-enabled.js';
+import { withBase } from '#lib/paths.js';
 
 const logger = createChildLogger({ module: 'DiscoverPage', logDomain: 'system' });
 
@@ -37,9 +40,17 @@ const LANGUAGE_SETTINGS_SINGLETON_ID = 'singleton';
  * as long as TMDB takes (a cold cache is several sequential TMDB round trips
  * plus one release-date lookup per movie tile).
  */
-export const load: PageServerLoad = ({ url }) => ({ discover: loadDiscover(url) });
+export const load: PageServerLoad = async ({ url }) => {
+	// One settings read ahead of the stream: with music switched off, the
+	// music tab redirects and the default view drops its album shelf.
+	const musicEnabled = await isMusicEnabled();
+	if (!musicEnabled && url.searchParams.get('type') === 'music') {
+		throw redirect(307, withBase('/discover'));
+	}
+	return { discover: loadDiscover(url, musicEnabled) };
+};
 
-async function loadDiscover(url: URL) {
+async function loadDiscover(url: URL, musicEnabled: boolean) {
 	const params = parseDiscoverParams(url.searchParams);
 	const {
 		type,
@@ -406,12 +417,16 @@ async function loadDiscover(url: URL) {
 			// Music rides along as a curated shelf - the tab row promises it, so
 			// the default view has to show it. The race is deliberate: Deezer's
 			// own client waits 8 s, and a slow chart must not hold the dashboard.
-			const musicShelfPromise = Promise.race([
-				musicLanding()
-					.then((landing) => landing?.shelves.find((shelf) => shelf.id === 'topAlbums')?.rows ?? [])
-					.catch(() => []),
-				new Promise<MusicRowItem[]>((resolve) => setTimeout(() => resolve([]), 1200))
-			]);
+			const musicShelfPromise: Promise<MusicRowItem[]> = !musicEnabled
+				? Promise.resolve([])
+				: Promise.race([
+						musicLanding()
+							.then(
+								(landing) => landing?.shelves.find((shelf) => shelf.id === 'topAlbums')?.rows ?? []
+							)
+							.catch(() => []),
+						new Promise<MusicRowItem[]>((resolve) => setTimeout(() => resolve([]), 1200))
+					]);
 
 			const [trendingWeek, popularMovies, popularTV, topRatedMovies, topRatedTV, nowPlayingData] =
 				(await Promise.all([

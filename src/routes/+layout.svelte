@@ -280,12 +280,16 @@
 					stripBase(url.pathname) === '/library/tv' &&
 					(url.searchParams.get('library')?.trim() ?? '') === library.slug
 			})),
-			{
-				href: '/library/music',
-				label: m.nav_music,
-				icon: EighthNotes,
-				match: (url: ReadonlyURL) => stripBase(url.pathname).startsWith('/library/music')
-			},
+			...(data.musicEnabled !== false
+				? [
+						{
+							href: '/library/music',
+							label: m.nav_music,
+							icon: EighthNotes,
+							match: (url: ReadonlyURL) => stripBase(url.pathname).startsWith('/library/music')
+						}
+					]
+				: []),
 			...(isAdmin
 				? [
 						{ href: '/library/import', label: m.nav_import, icon: Download },
